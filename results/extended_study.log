@@ -1,0 +1,217 @@
+====================================================================================================
+S1  governors x archetypes — total cost, mean [95% CI], 90 d, 0.5 incidents/h, 50 seeds
+====================================================================================================
+
+reliable
+  static-autonomous  cost     7.5 [   6.5,   8.6]  harm    7.5  trans   0.0  TAA 1.00  p=1.9e-02 A12=0.38
+  static-supervised  cost    22.6 [  22.2,  23.1]  harm    1.0  trans   0.0  TAA 0.00  p=1.8e-15 A12=0.00
+  per-action gate    cost     5.5 [   5.0,   6.1]  harm    4.4  trans   0.0  TAA 1.00  p=4.3e-01 A12=0.51
+  memoryless g(B)    cost     6.0 [   5.2,   6.8]  harm    4.4  trans   0.4  TAA 0.98  p=3.6e-01 A12=0.49
+  count budget       cost     5.5 [   5.0,   6.1]  harm    4.4  trans   0.0  TAA 1.00  p=4.3e-01 A12=0.51
+  CUSUM              cost     7.3 [   6.2,   8.3]  harm    4.2  trans   0.6  TAA 0.90  p=7.9e-04 A12=0.41
+  AEB + ladder       cost     5.8 [   5.1,   6.5]  harm    4.4  trans   0.1  TAA 0.99
+  oracle             cost     7.5 [   6.5,   8.6]  harm    7.5  trans   0.0  TAA 1.00  p=1.9e-02 A12=0.38
+
+borderline
+  static-autonomous  cost    34.7 [  31.9,  37.6]  harm   34.7  trans   0.0  TAA 0.00  p=1.2e-09 A12=0.21
+  static-supervised  cost    25.1 [  24.3,  26.1]  harm    3.6  trans   0.0  TAA 1.00  p=2.1e-01 A12=0.47
+  per-action gate    cost    22.4 [  21.2,  23.6]  harm   21.3  trans   0.0  TAA 0.00  p=1.9e-05 A12=0.65
+  memoryless g(B)    cost    23.8 [  22.7,  25.0]  harm   12.5  trans  10.6  TAA 0.50  p=1.4e-01 A12=0.57
+  count budget       cost    24.7 [  23.7,  25.7]  harm    8.3  trans   1.4  TAA 0.74  p=1.9e-01 A12=0.49
+  CUSUM              cost    24.8 [  23.9,  25.7]  harm    6.6  trans   1.6  TAA 0.84  p=6.5e-01 A12=0.49
+  AEB + ladder       cost    24.6 [  23.6,  25.5]  harm    8.6  trans   1.4  TAA 0.73
+  oracle             cost    25.1 [  24.3,  26.1]  harm    3.6  trans   0.0  TAA 1.00  p=2.1e-01 A12=0.47
+
+drifting
+  static-autonomous  cost    54.4 [  51.2,  57.7]  harm   54.4  trans   0.0  TAA 0.18  p=1.8e-15 A12=0.00
+  static-supervised  cost    27.2 [  26.2,  28.2]  harm    5.7  trans   0.0  TAA 0.82  p=5.5e-13 A12=0.27
+  per-action gate    cost    35.7 [  34.2,  37.1]  harm   34.5  trans   0.0  TAA 0.18  p=1.8e-15 A12=0.05
+  memoryless g(B)    cost    26.8 [  25.8,  27.9]  harm   14.2  trans  15.0  TAA 0.73  p=2.0e-11 A12=0.30
+  count budget       cost    24.2 [  23.1,  25.3]  harm    9.4  trans   1.0  TAA 0.85  p=2.2e-03 A12=0.53
+  CUSUM              cost    24.7 [  23.7,  25.8]  harm    8.4  trans   1.0  TAA 0.89  p=3.7e-01 A12=0.48
+  AEB + ladder       cost    24.5 [  23.5,  25.7]  harm    9.8  trans   1.0  TAA 0.84
+  oracle             cost    25.6 [  24.4,  27.0]  harm    7.9  trans   0.0  TAA 1.00  p=6.1e-03 A12=0.43
+
+step
+  static-autonomous  cost   140.6 [ 135.6, 145.8]  harm  140.6  trans   0.0  TAA 0.33  p=1.8e-15 A12=0.00
+  static-supervised  cost    35.4 [  34.0,  36.8]  harm   13.9  trans   0.0  TAA 0.67  p=4.2e-12 A12=0.30
+  per-action gate    cost    90.8 [  88.5,  93.0]  harm   89.6  trans   0.0  TAA 0.33  p=1.8e-15 A12=0.00
+  memoryless g(B)    cost    35.1 [  33.7,  36.4]  harm   21.3  trans  11.9  TAA 0.94  p=3.6e-12 A12=0.30
+  count budget       cost    31.2 [  29.8,  32.6]  harm   16.7  trans   1.0  TAA 0.99  p=1.5e-01 A12=0.51
+  CUSUM              cost    31.3 [  29.9,  32.8]  harm   16.3  trans   1.0  TAA 0.97  p=1.3e-03 A12=0.52
+  AEB + ladder       cost    31.5 [  30.1,  32.9]  harm   16.9  trans   1.0  TAA 0.98
+  oracle             cost    31.0 [  29.3,  32.6]  harm   16.7  trans   0.0  TAA 1.00  p=1.8e-01 A12=0.53
+
+unreliable
+  static-autonomous  cost   135.0 [ 130.8, 139.6]  harm  135.0  trans   0.0  TAA 0.00  p=1.8e-15 A12=0.00
+  static-supervised  cost    35.0 [  33.5,  36.7]  harm   13.5  trans   0.0  TAA 1.00  p=1.8e-15 A12=0.60
+  per-action gate    cost    88.5 [  86.1,  90.7]  harm   87.3  trans   0.0  TAA 0.00  p=1.8e-15 A12=0.00
+  memoryless g(B)    cost    41.5 [  40.0,  43.2]  harm   22.5  trans  10.7  TAA 0.88  p=1.8e-15 A12=0.27
+  count budget       cost    36.6 [  35.1,  38.3]  harm   15.6  trans   1.0  TAA 0.97  p=5.4e-01 A12=0.51
+  CUSUM              cost    36.1 [  34.5,  37.7]  harm   14.9  trans   1.0  TAA 0.98  p=2.7e-08 A12=0.54
+  AEB + ladder       cost    36.8 [  35.3,  38.4]  harm   15.9  trans   1.0  TAA 0.97
+  oracle             cost    35.0 [  33.5,  36.7]  harm   13.5  trans   0.0  TAA 1.00  p=1.8e-15 A12=0.60
+
+====================================================================================================
+S1b  oscillation under 2% adjudication noise, 180 d: borderline p=0.045 and step at t=1440
+====================================================================================================
+
+borderline-0.045
+  AEB + ladder       transitions   1.3  harm     9.8 [   8.8,  10.8]  cost    49.6 [  48.4,  50.8]
+  symmetric ladder   transitions  19.4  harm    21.5 [  20.3,  22.8]  cost    46.3 [  44.9,  47.9]
+  memoryless g(B)    transitions  29.6  harm    19.3 [  18.2,  20.5]  cost    47.3 [  46.1,  48.7]
+  count budget       transitions   1.3  harm    10.0 [   9.0,  11.2]  cost    49.4 [  48.2,  50.7]
+  CUSUM              transitions   1.3  harm     8.3 [   7.3,   9.3]  cost    49.9 [  48.9,  51.1]
+  oracle             transitions   0.0  harm     6.7 [   5.7,   7.8]  cost    50.0 [  49.0,  51.2]
+
+step-1440
+  AEB + ladder       transitions   1.3  harm    29.4 [  27.5,  31.3]  cost    63.6 [  61.4,  65.8]
+  symmetric ladder   transitions  26.8  harm    44.2 [  42.2,  46.3]  cost    73.4 [  71.3,  75.6]
+  memoryless g(B)    transitions  35.8  harm    40.8 [  38.9,  42.8]  cost    72.1 [  69.9,  74.3]
+  count budget       transitions   1.2  harm    29.1 [  27.2,  31.1]  cost    63.5 [  61.5,  65.5]
+  CUSUM              transitions   2.3  harm    29.0 [  27.2,  30.9]  cost    65.4 [  63.2,  67.7]
+  oracle             transitions   0.0  harm    31.2 [  29.2,  33.2]  cost    60.0 [  58.0,  62.1]
+
+====================================================================================================
+S2  severity-skewed operators (no per-action gate on the major class), 90 d, 50 seeds
+====================================================================================================
+
+noisy-harmless
+  AEB + ladder       cost    16.8 [  15.4,  18.2]  harm   12.6  toil   4.2  demotions 0.40  TAA 0.81
+  count budget       cost    22.1 [  21.5,  22.7]  harm    4.0  toil  18.0  demotions 1.00  TAA 0.16
+  static-autonomous  cost    15.2 [  14.4,  16.2]  harm   15.2  toil   0.0  demotions 0.00  TAA 1.00
+  oracle             cost    15.2 [  14.3,  16.2]  harm   15.2  toil   0.0  demotions 0.00  TAA 1.00
+
+rare-severe
+  AEB + ladder       cost    35.0 [  32.8,  37.5]  harm   20.8  toil  14.2  demotions 1.78  TAA 0.92  latency    171 h (49/50)
+  count budget       cost    60.4 [  57.4,  63.6]  harm   51.4  toil   9.1  demotions 1.00  TAA 0.75  latency    445 h (49/50)
+  static-autonomous  cost   111.3 [ 104.7, 118.2]  harm  111.3  toil   0.0  demotions 0.00  TAA 0.33
+  oracle             cost    28.2 [  25.9,  30.7]  harm   13.9  toil  14.4  demotions 0.00  TAA 1.00
+
+====================================================================================================
+S3  detector trade-off: false demotions (in-SLO p=0.02, 180 d) vs detection latency
+    (step 0.01 -> 0.30 and 0.01 -> 0.08 at t=720), sweeping each detector's threshold
+====================================================================================================
+detector          false demotions/180d    latency 0.30 (h)    latency 0.08 (h)  det 0.08
+AEB fb=3                    3.88                  16                 127        28/50
+AEB fb=5                    3.86                  18                 157        28/50
+AEB fb=7                    3.86                  20                 157        28/50
+AEB fb=10                   1.12                  29                 197        50/50
+AEB fb=15                   1.04                  46                 211        50/50
+AEB fb=20                   1.04                  53                 226        50/50
+AEB fb=1e+09                1.04                  53                 226        50/50
+count fb=3                  3.24                  14                  88        40/50
+count fb=5                  3.24                  14                  88        40/50
+count fb=10                 0.86                  27                 223        50/50
+count fb=20                 0.86                  49                 238        50/50
+count fb=1e+09              0.86                  52                 238        50/50
+CUSUM h=0.5                 3.86                  17                 151        28/50
+CUSUM h=1                   2.08                  22                 139        47/50
+CUSUM h=2                   0.28                  43                 274        50/50
+CUSUM h=3                   0.02                  60                 428        50/50
+CUSUM h=5                   0.00                 104                 721        50/50
+CUSUM h=8                   0.00                 161                1201        50/50
+
+====================================================================================================
+S4  one-at-a-time sensitivity: AEB cost / oracle cost (90 d, 50 seeds)
+====================================================================================================
+parameter                value      reliable          step    unreliable  false dem. (rel)
+slo_miss                  0.01          1.76          1.04          1.02              1.50
+slo_miss                  0.03          0.77          1.02          1.05              0.06
+slo_miss                  0.05          0.74          1.07          1.09              0.00
+window                     168          1.41          1.03          1.02              1.94
+window                     720          0.77          1.02          1.05              0.06
+window                    2160          0.78          1.02          1.05              0.04
+fast_burn_multiplier         5          1.73          1.04          1.02              1.52
+fast_burn_multiplier        10          0.77          1.02          1.05              0.06
+fast_burn_multiplier        20          0.75          1.04          1.08              0.02
+catch_prob                 0.6          0.95          1.01          1.01              0.06
+catch_prob                 0.9          0.77          1.02          1.05              0.06
+catch_prob                0.99          0.70          1.03          1.09              0.06
+review_toil               0.01          0.68          1.02          1.09              0.06
+review_toil               0.02          0.77          1.02          1.05              0.06
+review_toil               0.05          1.05          1.02          1.01              0.06
+incident_rate              0.1          0.78          1.04          1.10              0.40
+incident_rate              0.5          0.77          1.02          1.05              0.06
+incident_rate                2          0.81          1.03          1.05              0.00
+adjudication_noise           0          0.77          1.02          1.05              0.06
+adjudication_noise        0.02          1.69          1.04          1.05              1.02
+adjudication_noise        0.05          2.85          1.07          1.04              1.04
+
+====================================================================================================
+S5  detection latency: AEB vs monthly review across volume; adjudication lag (50 seeds,
+    step 0.01 -> 0.30 at a phase spread uniformly over one 720 h review period)
+====================================================================================================
+monthly review latency: mean 368 h
+   0.1/h  AEB    71.4 [  51.9,  93.9]  detected 40/50  speedup 5.1x
+   0.5/h  AEB    31.0 [  25.4,  36.7]  detected 50/50  speedup 11.9x
+   2.0/h  AEB    29.8 [  25.3,  34.7]  detected 50/50  speedup 12.4x
+  lag   0 jit 0     full    31.0 [  25.4,  36.9]  p50 25  p90 61  exhaustion-only 53  fast-path adv 22 h  exact shift 50/50
+  lag  24 jit 0     full    54.0 [  48.4,  59.8]  p50 48  p90 84  exhaustion-only 76  fast-path adv 22 h  exact shift 50/50
+  lag  72 jit 0     full   102.0 [  96.4, 107.8]  p50 96  p90 132  exhaustion-only 124  fast-path adv 22 h  exact shift 50/50
+  lag 168 jit 0     full   198.0 [ 192.4, 204.0]  p50 192  p90 228  exhaustion-only 220  fast-path adv 22 h  exact shift 49/50
+  lag  72 jit 0.35  full   106.9 [  97.5, 117.4]  p50 99  p90 148  exhaustion-only 129  fast-path adv 22 h
+  lag  72 jit 0.8   full    95.1 [  85.3, 105.8]  p50 85  p90 143  exhaustion-only 116  fast-path adv 21 h
+
+====================================================================================================
+S5b lag variance at a fixed 72 h mean, 400 paired seeds (step 0.01 -> 0.30, uniform phase)
+====================================================================================================
+  jitter 0.0  mean  107.7  sd  28.1  p50    98  p90   146
+  jitter 0.35 mean  106.9  sd  32.7  p50   101  p90   153  Wilcoxon p=0.59  Levene p=0.0013
+  jitter 0.8  mean   96.5  sd  40.1  p50    90  p90   147  Wilcoxon p=9.8e-07  Levene p=1.2e-10
+  (374/400 seeds detected under all three rows; the rest had a pre-step demotion)
+
+====================================================================================================
+S6  ablations: switch off one design rule, measure the failure it prevents (50 seeds)
+====================================================================================================
+R1 volume denomination (reliable @2/h)       on: cost/oracle 0.81 dem 0.00 trans   0.0 lat     - | off: cost/oracle 2.03 dem 1.44 trans   2.3 lat     - harm 17.6->10.1  p=1.8e-15 A12=0.01
+R2 governed denomination (step)              on: cost/oracle 1.02 dem 1.02 trans   1.0 lat    29h | off: cost/oracle 1.06 dem 1.00 trans   1.0 lat    69h harm 16.9->18.9  p=1.8e-08 A12=0.41
+R3 attribution (unreliable p=0.20)           on: cost/oracle 1.05 dem 1.00 trans   1.0 lat     - | off: cost/oracle 8.90 dem 2.00 trans   2.0 lat     - harm 15.9->2.4  p=1.8e-15 A12=0.00
+R3 attribution (borderline p=0.05)           on: cost/oracle 0.98 dem 1.16 trans   1.4 lat     - | off: cost/oracle 8.78 dem 2.02 trans   2.2 lat     - harm 8.6->3.8  p=9.3e-10 A12=0.04
+R5 asymmetry (step@1440, 2% noise, 180 d)    on: cost/oracle 1.06 dem 1.16 trans   1.3 lat    37h | off: cost/oracle 1.22 dem 13.88 trans  26.8 lat    63h harm 29.4->44.2  p=1.8e-15 A12=0.18
+R6 granularity: fast-burn (reliable)         on: cost/oracle 0.77 dem 0.06 trans   0.1 lat     - | off: cost/oracle 1.73 dem 1.52 trans   2.5 lat     - harm 4.4->3.0  p=7.8e-10 A12=0.08
+R6 granularity: window (reliable)            on: cost/oracle 0.77 dem 0.06 trans   0.1 lat     - | off: cost/oracle 1.41 dem 1.94 trans   3.6 lat     - harm 4.4->3.6  p=1.2e-09 A12=0.13
+R7 noise floor (reliable, 2% noise)          on: cost/oracle 0.83 dem 0.06 trans   0.1 lat     - | off: cost/oracle 1.69 dem 1.02 trans   1.7 lat     - harm 3.9->2.8  p=1.7e-09 A12=0.15
+
+====================================================================================================
+S7  dead-time overshoot: in-flight verdicts after a lagged demotion (50 seeds, 180 d)
+====================================================================================================
+  lag   0 holdoff none  overshoot below supervised  0/50  cost    67.0 [  64.6,  69.5]  toil  32.9  harm  34.1  latency    31
+  lag  24 holdoff none  overshoot below supervised 35/50  cost   362.0 [ 304.9, 413.2]  toil 347.2  harm  14.8  latency    54
+  lag  24 holdoff lag   overshoot below supervised  0/50  cost    67.8 [  65.5,  70.3]  toil  32.7  harm  35.2  latency    54  vs none: p=2.2e-08 A12=0.86
+  lag  72 holdoff none  overshoot below supervised 49/50  cost   471.1 [ 449.7, 486.5]  toil 462.3  harm   8.8  latency   102
+  lag  72 holdoff lag   overshoot below supervised  0/50  cost    69.9 [  67.4,  72.3]  toil  32.2  harm  37.7  latency   102  vs none: p=7.8e-10 A12=0.98
+  lag 168 holdoff none  overshoot below supervised 50/50  cost   469.9 [ 460.2, 479.3]  toil 455.8  harm  14.1  latency   198
+  lag 168 holdoff lag   overshoot below supervised  0/50  cost    73.8 [  71.3,  76.2]  toil  31.3  harm  42.5  latency   198  vs none: p=1.8e-15 A12=1.00
+
+====================================================================================================
+S7b hold-off sizing under a jittered pipeline (72 h mean): none vs mean vs p95 of the lag
+====================================================================================================
+  jitter 0.35 holdoff none (  0 h)  overshoot 42/50  cost   413.4 [ 368.9, 453.0]
+  jitter 0.35 holdoff mean ( 72 h)  overshoot  8/50  cost   132.7 [  93.8, 176.3]
+  jitter 0.35 holdoff p95  (120 h)  overshoot  0/50  cost    69.4 [  67.2,  71.7]
+  jitter 0.8  holdoff none (  0 h)  overshoot 39/50  cost   387.7 [ 338.9, 432.2]
+  jitter 0.8  holdoff mean ( 72 h)  overshoot 10/50  cost   147.3 [ 107.4, 193.7]
+  jitter 0.8  holdoff p95  (195 h)  overshoot  0/50  cost    75.6 [  67.1,  90.5]
+
+====================================================================================================
+S8  admissibility (C1-C3, p_ok=0.01, z_min=2) vs measured false demotions (from S4)
+====================================================================================================
+  default                    A=  4.21 F= 1.40 z=  2.81  C1=True  C2=True  C3=True   false dem/90d=0.06
+  slo_miss=0.01              A=  1.40 F= 0.47 z=  0.00  C1=True  C2=False C3=False  false dem/90d=1.50
+  slo_miss=0.05              A=  7.02 F= 2.34 z=  5.63  C1=True  C2=True  C3=True   false dem/90d=0.00
+  window=168                 A=  0.98 F= 1.40 z=  1.36  C1=False C2=True  C3=False  false dem/90d=1.94
+  window=2160                A= 12.64 F= 1.40 z=  4.88  C1=True  C2=True  C3=True   false dem/90d=0.04
+  fast_burn_multiplier=5     A=  4.21 F= 0.70 z=  2.81  C1=True  C2=False C3=True   false dem/90d=1.52
+  fast_burn_multiplier=20    A=  4.21 F= 2.81 z=  2.81  C1=True  C2=True  C3=True   false dem/90d=0.02
+  catch_prob=0.6             A=  4.21 F= 1.40 z=  2.81  C1=True  C2=True  C3=True   false dem/90d=0.06
+  catch_prob=0.99            A=  4.21 F= 1.40 z=  2.81  C1=True  C2=True  C3=True   false dem/90d=0.06
+  review_toil=0.01           A=  4.21 F= 1.40 z=  2.81  C1=True  C2=True  C3=True   false dem/90d=0.06
+  review_toil=0.05           A=  4.21 F= 1.40 z=  2.81  C1=True  C2=True  C3=True   false dem/90d=0.06
+  incident_rate=0.1          A=  0.84 F= 0.28 z=  1.26  C1=False C2=False C3=False  false dem/90d=0.40
+  incident_rate=2            A= 16.85 F= 5.62 z=  5.63  C1=True  C2=True  C3=True   false dem/90d=0.00
+  adjudication_noise=0.02    A=  4.21 F= 1.40 z=  0.02  C1=True  C2=True  C3=False  false dem/90d=1.02
+  adjudication_noise=0.05    A=  4.21 F= 1.40 z= -1.73  C1=True  C2=True  C3=False  false dem/90d=1.04
+  classified correctly: 15/15  (observed ok := <= 0.1 false demotions / 90 d)
+
+wrote results/extended_study.json

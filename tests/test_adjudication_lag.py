@@ -12,6 +12,10 @@ Pins the study's claims:
 
 from autonomy_budget.sim import SimParams, Operator, run_sim, REGIME_AEB
 
+# These tests pin the v0.3 preprint's E4 numbers, which were produced with the
+# allowance denominated over all actions (denominate_governed=False). The
+# extended study uses the corrected denomination; see tests/test_extended.py.
+
 RATE = 0.5
 
 
@@ -21,7 +25,9 @@ def _latency(seed, lag=0.0, jitter=0.0, fast_burn=True, horizon=3000):
     r = run_sim(op, REGIME_AEB,
                 SimParams(seed=seed, horizon=horizon, incident_rate=RATE,
                           adjudication_lag=lag, adjudication_lag_jitter=jitter,
-                          fast_burn_multiplier=10.0 if fast_burn else 1e9))
+                          fast_burn_multiplier=10.0 if fast_burn else 1e9,
+                          denominate_governed=False,  # v0.3 semantics, as published
+                          inline_lag0=True))
     return r.detection_latency
 
 

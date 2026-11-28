@@ -13,11 +13,18 @@ RUNG_NAMES = {0: "disabled", 1: "advisory", 2: "supervised", 3: "autonomous"}
 
 
 class AuthorityLadder:
-    def __init__(self, budget, initial_rung, promotion_window, require_evidence=True):
+    def __init__(self, budget, initial_rung, promotion_window, require_evidence=True,
+                 demotion_holdoff=0):
         self.budget = budget
         self.rung = initial_rung
         self.promotion_window = int(promotion_window)
         self.require_evidence = require_evidence
+        # Dead-time compensation: after a demotion, verdicts for actions the
+        # operator executed before it are still in the adjudication pipeline.
+        # They describe authority already revoked, so for `demotion_holdoff`
+        # ticks (set it to the pipeline lag) they may not demote again.
+        self.demotion_holdoff = int(demotion_holdoff)
+        self._last_demotion = None
         self.transitions = []       # (t, from_rung, to_rung)
         self._last_transition = -1
         self._prev_exhausted = False
@@ -35,8 +42,11 @@ class AuthorityLadder:
                  (fast_alert and not self._prev_fast_alert)
         self._prev_exhausted, self._prev_fast_alert = exhausted, fast_alert
 
-        if demote and self.rung > DISABLED:
+        held = (self._last_demotion is not None
+                and now - self._last_demotion < self.demotion_holdoff)
+        if demote and self.rung > DISABLED and not held:
             self._move(now, self.rung - 1)
+            self._last_demotion = now
             return self.rung
 
         if (self.rung < AUTONOMOUS

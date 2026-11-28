@@ -1,6 +1,8 @@
 """Errata to paper v0.3 (published as v0.3.1): every number in the correction.
 
-Runs against the unchanged v0.3 simulator. Four checks:
+Runs against the v0.3 semantics, which the simulator keeps behind the flags
+denominate_governed=False and inline_lag0=True (its defaults are now the
+corrected semantics). Four checks:
 
   1. E4 jitter at 400 seeds. v0.3 reported jittered-lag effects on the
      median, p90 and spread from 20 seeds. Re-run the identical setup at 400
@@ -33,6 +35,15 @@ from autonomy_budget.sim import (
     REGIME_STATIC, REGIME_GATE, REGIME_AEB, REGIME_ORACLE,
 )
 
+# The v0.3.1 correction was computed against v0.3 semantics; pin them here so the
+# script keeps reproducing it now that the simulator defaults are corrected.
+V03 = dict(denominate_governed=False, inline_lag0=True)
+
+
+def P(**kw):
+    return SimParams(**{**V03, **kw})
+
+
 N = int(sys.argv[1]) if len(sys.argv) > 1 else 400
 SEEDS = range(N)
 PAPER_SEEDS = range(20)
@@ -53,9 +64,9 @@ def step_op(s):
 
 def e4_run(s, lag, jitter=0.0, fast_burn=True):
     return run_sim(step_op(s), REGIME_AEB,
-                   SimParams(seed=s, horizon=HORIZON, incident_rate=RATE,
-                             adjudication_lag=lag, adjudication_lag_jitter=jitter,
-                             fast_burn_multiplier=10.0 if fast_burn else 1e9))
+                   P(seed=s, horizon=HORIZON, incident_rate=RATE,
+                     adjudication_lag=lag, adjudication_lag_jitter=jitter,
+                     fast_burn_multiplier=10.0 if fast_burn else 1e9))
 
 
 def boot_ci(pairs, stat):
@@ -113,7 +124,7 @@ def governed_allowance(params):
 def study(label):
     def cost(factory, regime, **kw):
         static = kw.pop("static_rung", AUTONOMOUS)
-        rs = [run_sim(factory(s), regime, SimParams(seed=s, **kw), static_rung=static) for s in PAPER_SEEDS]
+        rs = [run_sim(factory(s), regime, P(seed=s, **kw), static_rung=static) for s in PAPER_SEEDS]
         return statistics.mean(r.total_cost for r in rs)
 
     print(f"\n  [{label}]")
@@ -131,7 +142,7 @@ def study(label):
         print(f"  {name:<14}" + "".join(f"{v:>9.1f}" for v in c) + f"{c[3] / c[4]:>10.2f}")
     print("  E2 detection (h)  rate  mean  p50   speedup vs 378 h review")
     for rate in (0.1, 0.5, 2.0):
-        lat = [run_sim(step_op(s), REGIME_AEB, SimParams(seed=s, horizon=4000, incident_rate=rate)).detection_latency
+        lat = [run_sim(step_op(s), REGIME_AEB, P(seed=s, horizon=4000, incident_rate=rate)).detection_latency
                for s in PAPER_SEEDS]
         got = [v for v in lat if v is not None]
         print(f"  {'':<16}{rate:>5}{statistics.mean(got):>6.0f}{q(got, .5):>5.0f}   "
@@ -140,7 +151,7 @@ def study(label):
     for vlabel, kw in (("asymmetric", dict(promotion_window=720, require_evidence=True)),
                        ("symmetric", dict(promotion_window=72, require_evidence=False))):
         rs = [run_sim(Operator(0.045), REGIME_AEB,
-                      SimParams(seed=s, horizon=4320, adjudication_noise=0.02, **kw)) for s in PAPER_SEEDS]
+                      P(seed=s, horizon=4320, adjudication_noise=0.02, **kw)) for s in PAPER_SEEDS]
         print(f"  {vlabel:<24}{statistics.mean(len(r.transitions) for r in rs):>9.1f}"
               f"{statistics.mean(r.harm for r in rs):>8.1f}{statistics.mean(r.total_cost for r in rs):>8.1f}")
 

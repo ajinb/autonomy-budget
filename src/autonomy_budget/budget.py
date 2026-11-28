@@ -76,3 +76,52 @@ class AutonomyBudget:
     def healthy_for(self, now):
         self._advance(now)
         return now - self._last_unhealthy
+
+
+class CusumDetector:
+    """Page's CUSUM on per-action weighted burn, behind the budget interface.
+
+    A detection-theoretic baseline for the paper's comparison of authority
+    governors (extended study, E6): S = max(0, S + x - k) over autonomous
+    actions, alarm when S >= h, restart S at 0 on alarm. It exposes the
+    same queries the AuthorityLadder consumes, so the ladder's promotion
+    semantics are held fixed and only the demotion detector varies.
+    """
+
+    def __init__(self, k, h):
+        self.k = float(k)
+        self.h = float(h)
+        self.s = 0.0
+        self._alarm = False
+        self._last_alarm = -1
+
+    def _step(self, t, x):
+        self.s = max(0.0, self.s + x - self.k)
+        if self.s >= self.h:
+            self._alarm = True
+            self._last_alarm = t
+            self.s = 0.0
+
+    def record_wrong_action(self, t, severity):
+        self._step(t, float(severity))
+
+    def record_correct_action(self, t):
+        self._step(t, 0.0)
+
+    def evidence_invalidating_event(self, t):
+        self._last_alarm = t
+
+    def remaining(self, now):
+        return self.h - self.s
+
+    def exhausted(self, now):
+        # one-shot: the ladder demotes on the rising edge, so report the
+        # alarm once and clear it
+        fired, self._alarm = self._alarm, False
+        return fired
+
+    def fast_burn_alert(self, now):
+        return False
+
+    def healthy_for(self, now):
+        return now - self._last_alarm

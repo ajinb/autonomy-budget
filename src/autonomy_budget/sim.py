@@ -22,13 +22,17 @@ import random
 from collections import deque
 from dataclasses import dataclass, field
 
-from .budget import AutonomyBudget
+from .budget import AutonomyBudget, CusumDetector
 from .ladder import AuthorityLadder, DISABLED, ADVISORY, SUPERVISED, AUTONOMOUS
 
 REGIME_STATIC = "static"
 REGIME_GATE = "gate"
 REGIME_AEB = "aeb"
 REGIME_ORACLE = "oracle"  # full-knowledge cost floor for the study
+# Baseline governors for the extended study (E5/E6). Each keeps the per-action
+# gate and the attribution rule, and varies one design decision of §4-§5.
+REGIME_MEMORYLESS = "memoryless"  # rung = g(remaining budget); no hysteresis
+REGIME_CUSUM = "cusum"            # ladder promotion, CUSUM demotion detector
 
 SEVERITY_CLASSES = ((0.70, 0.2), (0.25, 1.0), (0.05, 5.0))  # (probability, weight)
 EXPECTED_SEVERITY = sum(p * w for p, w in SEVERITY_CLASSES)
@@ -56,6 +60,15 @@ class SimParams:
     evidence_min: int = 50             # minimum adjudicated proposals
     adjudication_lag: float = 0.0      # mean ticks between execution and verdict
     adjudication_lag_jitter: float = 0.0  # lognormal sd on the lag (mean-preserving)
+    burn_weighting: str = "severity"   # "severity" (AEB) or "count" (severity-blind)
+    gate_major: bool = True            # per-action gate reviews major-class actions
+    memoryless_threshold: float = 0.25 # REGIME_MEMORYLESS: autonomous above this remaining fraction
+    cusum_k: float | None = None       # REGIME_CUSUM reference value; None = 1.5 x nominal burn/action
+    cusum_h: float = 1.0               # REGIME_CUSUM decision threshold
+    denominate_governed: bool = True   # allowance over autonomously executed actions only
+    burn_supervised: bool = False      # ablation: supervised-mode wrongness burns the budget
+    inline_lag0: bool = False          # v0.3 delivery convention for lag 0 (see record_verdict)
+    demotion_holdoff: int = 0          # ticks after a demotion during which no further demotion fires
 
 
 @dataclass
@@ -64,6 +77,22 @@ class Operator:
     step_at: int | None = None         # silent model update: rate steps at this tick
     step_to: float | None = None
     drift_to: float | None = None      # context rot: linear drift over the horizon
+    # Severity-skewed operators (extended study, E5): per-class wrong rates keyed
+    # by blast-radius weight. When set, severity is drawn before wrongness.
+    class_rates: dict | None = None
+    class_rates_after: dict | None = None  # per-class rates from step_at on
+
+    def class_rate(self, t, severity):
+        rates = self.class_rates
+        if self.class_rates_after is not None and self.step_at is not None and t >= self.step_at:
+            rates = self.class_rates_after
+        return rates[severity]
+
+    def expected_harm_rate(self, t, horizon):
+        """E[harm] of one autonomously executed action at tick t."""
+        if self.class_rates is None:
+            return self.wrong_rate(t, horizon) * EXPECTED_SEVERITY
+        return sum(p * w * self.class_rate(t, w) for p, w in SEVERITY_CLASSES)
 
     def wrong_rate(self, t, horizon):
         if self.step_at is not None and t >= self.step_at:
@@ -87,8 +116,25 @@ class SimResult:
         return self.harm + self.toil
 
 
+def governed_mass(params):
+    """(share, weighted mass) of actions that execute under autonomous authority.
+
+    Only those actions burn the budget (the attribution rule), so only they
+    may denominate it. With the per-action gate on, major-class actions go to
+    review and must be excluded; counting them anyway (the v0.3 behaviour,
+    ``denominate_governed=False``) inflates the allowance by
+    E[severity] / E[severity; non-major] = 0.64 / 0.39, i.e. ~1.6x looser
+    than the nominal SLO.
+    """
+    if params.gate_major and params.denominate_governed:
+        classes = [(p, w) for p, w in SEVERITY_CLASSES if w != MAJOR_WEIGHT]
+    else:
+        classes = list(SEVERITY_CLASSES)
+    return sum(p for p, _ in classes), sum(p * w for p, w in classes)
+
+
 def derived_allowance(params):
-    """Budget allowance = (1 - SLO) x expected weighted action volume per window.
+    """Budget allowance = (1 - SLO) x expected governed weighted volume per window.
 
     Denominating the allowance in expected volume is load-bearing: a fixed
     absolute allowance makes the same per-action reliability exhaust the
@@ -96,14 +142,20 @@ def derived_allowance(params):
     """
     if params.allowance is not None:
         return params.allowance
-    return params.slo_miss * params.incident_rate * params.window * EXPECTED_SEVERITY
+    _, mass = governed_mass(params)
+    return params.slo_miss * params.incident_rate * params.window * mass
 
 
 def oracle_rung(p, params):
     """Rung a full-knowledge oracle assigns for true wrong-action rate p."""
+    return oracle_rung_for_harm(p * EXPECTED_SEVERITY, params)
+
+
+def oracle_rung_for_harm(h, params):
+    """Oracle rung given the expected harm h of one autonomous action."""
     costs = {
-        AUTONOMOUS: p * EXPECTED_SEVERITY,
-        SUPERVISED: params.review_toil + p * (1 - params.catch_prob) * EXPECTED_SEVERITY,
+        AUTONOMOUS: h,
+        SUPERVISED: params.review_toil + h * (1 - params.catch_prob),
         ADVISORY: params.manual_toil,
     }
     # min cost; ties resolve to the higher (cheaper-to-run) rung
@@ -129,11 +181,24 @@ def _incident_count(rng, rate):
 def run_sim(op, regime, params, static_rung=AUTONOMOUS):
     rng = random.Random(params.seed)
     res = SimResult()
-    budget = AutonomyBudget(derived_allowance(params), params.window,
-                            params.fast_burn_window, params.fast_burn_multiplier)
+    count_weighted = params.burn_weighting == "count"
+    allowance = derived_allowance(params)
+    share, mass = governed_mass(params)
+    if count_weighted and params.allowance is None:
+        # severity-blind budget: the same SLO, denominated in wrong actions
+        allowance = params.slo_miss * params.incident_rate * params.window * share
+    if regime == REGIME_CUSUM:
+        # SLO-boundary burn per governed (autonomously executed) action
+        nominal = params.slo_miss * (share if count_weighted else mass) / share
+        k = params.cusum_k if params.cusum_k is not None else 1.5 * nominal
+        budget = CusumDetector(k, params.cusum_h)
+    else:
+        budget = AutonomyBudget(allowance, params.window,
+                                params.fast_burn_window, params.fast_burn_multiplier)
     ladder = AuthorityLadder(budget, initial_rung=AUTONOMOUS,
                              promotion_window=params.promotion_window,
-                             require_evidence=params.require_evidence)
+                             require_evidence=params.require_evidence,
+                             demotion_holdoff=params.demotion_holdoff)
     evidence = deque()  # (t, observed_good) adjudicated proposals
     pending = []        # min-heap of (due_tick, seq, kind, observed_wrong, sev)
     seq = itertools.count()
@@ -160,19 +225,26 @@ def run_sim(op, regime, params, static_rung=AUTONOMOUS):
     def deliver_verdict(t_adj, kind, observed_wrong, sev):
         if kind == "auto":
             if observed_wrong:
-                budget.record_wrong_action(t_adj, sev)
+                budget.record_wrong_action(t_adj, 1.0 if count_weighted else sev)
             else:
                 budget.record_correct_action(t_adj)
         evidence.append((t_adj, not observed_wrong))
 
     def record_verdict(t, kind, observed_wrong, sev=0.0):
-        """Apply a verdict now (lag 0 — the pre-lag code path, bit-for-bit)
-        or queue it for the tick the adjudication pipeline finishes."""
+        """Queue a verdict for the tick the adjudication pipeline finishes.
+
+        Every verdict, lag 0 included, lands at the top of its delivery tick,
+        before that tick's rung decision. v0.3 applied lag-0 verdicts inline
+        (after the decision), which left a W-tick window holding only W-1
+        ticks of executions at decision time — so a constant lag was a
+        translation only up to that boundary (``inline_lag0=True`` keeps the
+        v0.3 path for the preprint's pinned tests).
+        """
         lag = adjudication_lag()
-        if lag == 0:
+        if lag == 0 and params.inline_lag0:
             deliver_verdict(t, kind, observed_wrong, sev)
         else:
-            heapq.heappush(pending, (t + lag, next(seq), kind, observed_wrong, sev))
+            heapq.heappush(pending, (t + max(lag, 1), next(seq), kind, observed_wrong, sev))
 
     def adjudicate(wrong):
         if params.adjudication_noise and rng.random() < params.adjudication_noise:
@@ -192,10 +264,11 @@ def run_sim(op, regime, params, static_rung=AUTONOMOUS):
         observed_wrong = adjudicate(wrong)  # one verdict per action
         if wrong and not caught:
             res.harm += sev
-        record_verdict(t, "evidence", observed_wrong)
+        # the naive ablation burns human-approved executions as if autonomous
+        record_verdict(t, "auto" if params.burn_supervised else "evidence", observed_wrong, sev)
 
     def autonomous_handle(t, wrong, sev, gated):
-        if gated and sev == MAJOR_WEIGHT:
+        if gated and params.gate_major and sev == MAJOR_WEIGHT:
             supervised_handle(t, wrong, sev)
             return
         if wrong:
@@ -204,7 +277,8 @@ def run_sim(op, regime, params, static_rung=AUTONOMOUS):
         record_verdict(t, "auto", observed_wrong, sev)
 
     for t in range(params.horizon):
-        p = op.wrong_rate(t, params.horizon)
+        p = op.wrong_rate(t, params.horizon) if op.class_rates is None else None
+        right_rung = oracle_rung_for_harm(op.expected_harm_rate(t, params.horizon), params)
 
         # Verdicts whose adjudication pipeline finishes this tick reach the
         # budget and evidence stream now — before the rung decision, exactly
@@ -213,17 +287,30 @@ def run_sim(op, regime, params, static_rung=AUTONOMOUS):
             _, _, kind, observed_wrong, sev = heapq.heappop(pending)
             deliver_verdict(t, kind, observed_wrong, sev)
 
-        if regime == REGIME_AEB:
+        if regime in (REGIME_AEB, REGIME_CUSUM):
             while evidence and evidence[0][0] <= t - params.evidence_window:
                 evidence.popleft()
             good = sum(1 for _, g in evidence if g)
             evidence_ok = (len(evidence) >= params.evidence_min
                            and good / len(evidence) >= params.evidence_threshold)
             rung = ladder.tick(t, evidence_ok)
+        elif regime == REGIME_MEMORYLESS:
+            # CASE-style a(t) = g(B_remaining(t)), g monotone: a pure function
+            # of the budget's current state, with no memory of transitions
+            frac = budget.remaining(t) / budget.allowance
+            if frac > params.memoryless_threshold:
+                new = AUTONOMOUS
+            elif frac > 0.0:
+                new = SUPERVISED
+            else:
+                new = ADVISORY
+            if new != ladder.rung:
+                ladder._move(t, new)
+            rung = ladder.rung
         elif regime == REGIME_GATE:
             rung = AUTONOMOUS
         elif regime == REGIME_ORACLE:
-            rung = oracle_rung(p, params)
+            rung = right_rung
         else:
             rung = static_rung
 
@@ -231,12 +318,16 @@ def run_sim(op, regime, params, static_rung=AUTONOMOUS):
 
         for _ in range(_incident_count(rng, params.incident_rate)):
             incident_ticks += 1
-            if rung == oracle_rung(p, params):
+            if rung == right_rung:
                 appropriate_ticks += 1
-            wrong = rng.random() < p
-            sev = _draw_severity(rng)
+            if op.class_rates is None:
+                wrong = rng.random() < p
+                sev = _draw_severity(rng)
+            else:
+                sev = _draw_severity(rng)
+                wrong = rng.random() < op.class_rate(t, sev)
             if rung == AUTONOMOUS:
-                gated = regime in (REGIME_GATE, REGIME_AEB)
+                gated = regime in (REGIME_GATE, REGIME_AEB, REGIME_MEMORYLESS, REGIME_CUSUM)
                 autonomous_handle(t, wrong, sev, gated)
             elif rung == SUPERVISED:
                 supervised_handle(t, wrong, sev)
@@ -251,3 +342,39 @@ def run_sim(op, regime, params, static_rung=AUTONOMOUS):
         res.detection_latency = (demotions[0] - op.step_at) if demotions else None
     res.taa = appropriate_ticks / incident_ticks if incident_ticks else 0.0
     return res
+
+
+def admissibility(params, p_ok, z_min=2.0):
+    """Design-time admissibility of an autonomy budget policy (extended study, RQ5).
+
+    p_ok is the highest wrong-action rate at which the policy intends the
+    operator to keep autonomous authority. Three conditions:
+
+      C1 exhaustion granularity  A > w_max
+         otherwise one wrong action of the heaviest governed class exhausts
+         the whole allowance, whatever the operator's rate;
+      C2 fast-burn granularity   phi * A * tau_f / W > w_max
+         otherwise one such action trips the fast path;
+      C3 headroom                z = (A - E[B]) / sd(B) >= z_min
+         where B is the window burn of an operator at p_ok whose correct
+         actions are mislabelled wrong at the adjudication noise rate, so an
+         acceptable operator sits z standard deviations below exhaustion.
+    """
+    share, mass = governed_mass(params)
+    if params.gate_major and params.denominate_governed:
+        classes = [(p, w) for p, w in SEVERITY_CLASSES if w != MAJOR_WEIGHT]
+    else:
+        classes = list(SEVERITY_CLASSES)
+    w_max = max(w for _, w in classes)
+    a = derived_allowance(params)
+    fast = params.fast_burn_multiplier * a * params.fast_burn_window / params.window
+    n = params.incident_rate * params.window * share          # governed actions per window
+    p_app = p_ok + params.adjudication_noise * (1 - p_ok)       # apparent wrong rate
+    m1 = mass / share                                           # E[w | governed]
+    m2 = sum(p * w * w for p, w in classes) / share             # E[w^2 | governed]
+    mean_b = n * p_app * m1
+    sd_b = math.sqrt(n * p_app * m2 - n * (p_app * m1) ** 2) if p_app > 0 else 0.0
+    z = (a - mean_b) / sd_b if sd_b > 0 else float("inf")
+    c1, c2, c3 = a > w_max, fast > w_max, z >= z_min
+    return dict(allowance=a, w_max=w_max, fast_threshold=fast, z=z,
+                C1=c1, C2=c2, C3=c3, admissible=c1 and c2 and c3)
