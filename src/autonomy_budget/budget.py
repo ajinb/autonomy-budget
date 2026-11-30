@@ -12,12 +12,32 @@ Time is a monotonically non-decreasing integer tick supplied by the caller.
 from collections import deque
 
 
+def _check_tick(t, last):
+    """Reject a tick earlier than one already recorded.
+
+    The rolling windows are deques pruned from the left, so they assume events
+    arrive in time order. An earlier tick appended after a later one sat behind
+    it and was pruned late, over-counting burn for up to a full window.
+    """
+    if t < last:
+        raise ValueError(f"tick {t} is earlier than the last recorded tick {last}; "
+                         "time must be non-decreasing")
+
+
 class AutonomyBudget:
     def __init__(self, allowance, window, fast_burn_window, fast_burn_multiplier):
         self.allowance = float(allowance)
         self.window = int(window)
         self.fast_burn_window = int(fast_burn_window)
         self.fast_burn_multiplier = float(fast_burn_multiplier)
+        if self.allowance <= 0:
+            raise ValueError("allowance must be positive")
+        if self.window < 1 or self.fast_burn_window < 1:
+            raise ValueError("window and fast_burn_window must be at least 1 tick")
+        if self.fast_burn_window > self.window:
+            raise ValueError("fast_burn_window cannot exceed window")
+        if self.fast_burn_multiplier <= 0:
+            raise ValueError("fast_burn_multiplier must be positive")
         self._events = deque()       # (t, burn) within the rolling window
         self._fast_events = deque()  # (t, burn) within the fast-burn window
         self._window_burn = 0.0
@@ -44,9 +64,15 @@ class AutonomyBudget:
     # -- recording --------------------------------------------------------
 
     def record_wrong_action(self, t, severity):
+        severity = float(severity)
+        # A negative severity would refund the budget and mask real failures;
+        # NaN would make every comparison false and the budget never exhaust.
+        if not severity >= 0.0:
+            raise ValueError(f"severity must be a non-negative number, got {severity!r}")
+        _check_tick(t, self._events[-1][0] if self._events else t)
         self._advance(t)
-        self._events.append((t, float(severity)))
-        self._fast_events.append((t, float(severity)))
+        self._events.append((t, severity))
+        self._fast_events.append((t, severity))
         self._window_burn += severity
         self._fast_burn += severity
         if self._window_burn >= self.allowance:
@@ -91,6 +117,8 @@ class CusumDetector:
     def __init__(self, k, h):
         self.k = float(k)
         self.h = float(h)
+        if self.k < 0 or self.h <= 0:
+            raise ValueError("CUSUM needs k >= 0 and h > 0")
         self.s = 0.0
         self._alarm = False
         self._last_alarm = -1
@@ -103,7 +131,10 @@ class CusumDetector:
             self.s = 0.0
 
     def record_wrong_action(self, t, severity):
-        self._step(t, float(severity))
+        severity = float(severity)
+        if not severity >= 0.0:
+            raise ValueError(f"severity must be a non-negative number, got {severity!r}")
+        self._step(t, severity)
 
     def record_correct_action(self, t):
         self._step(t, 0.0)
