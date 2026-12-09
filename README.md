@@ -1,7 +1,7 @@
 # autonomy-budget
 
 Reference implementation and simulation study for **["Error Budgets for Autonomy:
-SLO-Driven Authority Management for Autonomous AI Operators"](https://cloudandsre.com/research/error-budgets-for-autonomy/)** (Ajin Baby, 2026).
+SLO-Driven Authority Management for Autonomous AI Operators"](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7765740)** (Ajin Baby, 2026).
 
 AI operators are being granted standing authority over production
 infrastructure. This library transplants SRE error-budget semantics onto that
@@ -24,23 +24,28 @@ authority:
 
 ## Paper
 
-This repository is the companion code for the preprint **[Error Budgets for Autonomy: SLO-Driven Authority Management for Autonomous AI Operators](https://cloudandsre.com/research/error-budgets-for-autonomy/)**
-(Ajin Baby, September 2026, v0.3.1 with a correction dated 28 November 2026, not peer reviewed).
-Full text: [PDF](https://ajinb.github.io/research/error-budgets-for-autonomy/error-budgets-for-autonomy.pdf) · [paper page](https://ajinb.github.io/research/error-budgets-for-autonomy/) ·
-[all papers](https://ajinb.github.io/research/).
+This repository is the companion code for the preprint **[Error Budgets for Autonomy: SLO-Driven Authority Management for Autonomous AI Operators](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7765740)**
+(Ajin Baby, v1.0 on SSRN, DOI [10.2139/ssrn.7765740](https://doi.org/10.2139/ssrn.7765740), not peer reviewed).
 
-A v1.0 of the paper re-runs every experiment on the corrected semantics below
-(50 paired seeds per cell, baseline governors, ablations). Every number in its
-tables comes from `examples/extended_study.py` (`results/extended_study.json`).
+v1.0 re-runs every experiment on the corrected semantics below (50 paired seeds
+per cell, baseline governors, ablations). Every number in its tables comes from
+`examples/extended_study.py` (`results/extended_study.json`) at release
+[v0.2.0](https://github.com/ajinb/autonomy-budget/releases/tag/v0.2.0).
+
+The earlier v0.3.1 (September 2026, with a correction dated 28 November 2026)
+stays on [cloudandsre.com](https://cloudandsre.com/research/error-budgets-for-autonomy/)
+([PDF](https://ajinb.github.io/research/error-budgets-for-autonomy/error-budgets-for-autonomy.pdf));
+its numbers are superseded by v1.0.
 
 ```bibtex
-@techreport{baby2026error,
-  title       = {Error Budgets for Autonomy: SLO-Driven Authority Management for Autonomous AI Operators},
-  author      = {Ajin Baby},
-  year        = {2026},
-  institution = {cloudandsre.com},
-  type        = {Preprint},
-  url         = {https://cloudandsre.com/research/error-budgets-for-autonomy/}
+@article{baby2026error,
+  title   = {Error Budgets for Autonomy: SLO-Driven Authority Management for Autonomous AI Operators},
+  author  = {Ajin Baby},
+  journal = {SSRN Electronic Journal},
+  year    = {2026},
+  doi     = {10.2139/ssrn.7765740},
+  url     = {https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7765740},
+  note    = {Preprint, v1.0; not peer reviewed}
 }
 ```
 
